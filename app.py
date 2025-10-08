@@ -82,41 +82,40 @@ if sayfa == "Katılımcı Girişi":
                         st.session_state.katilimcilar = pd.concat([mevcut, yeni], ignore_index=True)
                         st.session_state.egitimler.loc[idx, "Kayıtlı"] += 1
 
-                        # --- GOOGLE SHEETS'E GÖNDER + DEBUG ---
-import json
+# Google Sheets'e gönder
+                        try:
+                            import json
 
-try:
-    payload = {
-        "action": "register",          # 👈 IMPORTANT! tells Apps Script what to do
-        "isim": isim,
-        "email": email,
-        "egitim": egitim_sec,
-        "tarih": tarih,
-        "saat": saat_araligi
-    }
+                            payload = {
+                                "action": "register",          # 👈 önemli: Apps Script'in ne yapacağını söyler
+                                "isim": isim,
+                                "email": email,
+                                "egitim": egitim_sec,
+                                "tarih": tarih,
+                                "saat": saat_araligi
+                            }
 
-    headers = {"Content-Type": "application/json"}
+                            headers = {"Content-Type": "application/json"}
 
-    # make sure we send a real JSON body (not form data)
-    r = requests.post(
-        GOOGLE_SHEET_ENDPOINT,
-        data=json.dumps(payload),
-        headers=headers,
-        timeout=15
-    )
+                            # gerçek JSON POST isteği
+                            r = requests.post(
+                                GOOGLE_SHEET_ENDPOINT,
+                                data=json.dumps(payload),
+                                headers=headers,
+                                timeout=15
+                            )
 
-    # --- DEBUG line: shows Google's actual reply on the page ---
-    st.write("🪄 DEBUG Google yanıtı:", r.status_code, r.text)
+                            # --- DEBUG: Google yanıtını göster ---
+                            st.write("🪄 DEBUG Google yanıtı:", r.status_code, r.text)
 
-    # check what Google replied
-    if "OK" in r.text:
-        st.success(f"✅ {isim}, {egitim_sec} ({tarih}, {saat_araligi}) kaydınız başarıyla alındı ve Google Drive'a kaydedildi!")
-    else:
-        st.warning("⚠️ Google dönüşü beklenen 'OK' değil — yukarıdaki DEBUG satırına bakınız.")
+                            # yanıtı değerlendir
+                            if "OK" in r.text:
+                                st.success(f"✅ {isim}, {egitim_sec} ({tarih}, {saat_araligi}) kaydınız başarıyla alındı ve Google Drive'a kaydedildi!")
+                            else:
+                                st.warning("⚠️ Google dönüşü beklenen 'OK' değil — yukarıdaki DEBUG satırına bakınız.")
 
-except requests.RequestException as e:
-    st.error(f"Ağ/bağlantı hatası: {e}")
-
+                        except requests.RequestException as e:
+                            st.error(f"Ağ/bağlantı hatası: {e}")
 
 # -------------------- ADMIN PANELİ --------------------
 elif sayfa == "Admin Paneli":
@@ -180,4 +179,5 @@ elif sayfa == "Admin Paneli":
             )
     else:
         st.info("Admin paneline erişmek için şifre giriniz.")
+
 
