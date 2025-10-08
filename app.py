@@ -1,3 +1,4 @@
+import json
 import streamlit as st
 import pandas as pd
 import datetime
@@ -81,33 +82,41 @@ if sayfa == "Katılımcı Girişi":
                         st.session_state.katilimcilar = pd.concat([mevcut, yeni], ignore_index=True)
                         st.session_state.egitimler.loc[idx, "Kayıtlı"] += 1
 
-                        # Google Sheets'e gönder
-                        try:
-                            payload = {
-                                "isim": isim,
-                                "email": email,
-                                "egitim": egitim_sec,
-                                "tarih": tarih,
-                                "saat": saat_araligi
-                            }
-                            r = requests.post(GOOGLE_SHEET_ENDPOINT, json=payload)
-                            if r.text.strip() == "OK":
-                                st.success(f"✅ {isim}, {egitim_sec} ({tarih}, {saat_araligi}) kaydınız başarıyla alındı ve Google Drive'a kaydedildi!")
-                            else:
-                                st.warning("⚠️ Kayıt Google Sheets'e gönderilemedi.")
-                        except Exception as e:
-                            st.warning(f"Bağlantı hatası: {e}")
+                        # --- GOOGLE SHEETS'E GÖNDER + DEBUG ---
+import json
 
-                        # (isteğe bağlı) admin e-posta bildirimi
-                        # try:
-                        #     yag = yagmail.SMTP("your_email@gmail.com", "your_app_password")
-                        #     yag.send(
-                        #         to="your_email@gmail.com",
-                        #         subject=f"Yeni Kayıt: {isim}",
-                        #         contents=f"{isim} ({email}) - {egitim_sec} {tarih} {saat_araligi}"
-                        #     )
-                        # except Exception as e:
-                        #     st.warning(f"E-posta bildirimi başarısız: {e}")
+try:
+    payload = {
+        "action": "register",          # 👈 IMPORTANT! tells Apps Script what to do
+        "isim": isim,
+        "email": email,
+        "egitim": egitim_sec,
+        "tarih": tarih,
+        "saat": saat_araligi
+    }
+
+    headers = {"Content-Type": "application/json"}
+
+    # make sure we send a real JSON body (not form data)
+    r = requests.post(
+        GOOGLE_SHEET_ENDPOINT,
+        data=json.dumps(payload),
+        headers=headers,
+        timeout=15
+    )
+
+    # --- DEBUG line: shows Google's actual reply on the page ---
+    st.write("🪄 DEBUG Google yanıtı:", r.status_code, r.text)
+
+    # check what Google replied
+    if "OK" in r.text:
+        st.success(f"✅ {isim}, {egitim_sec} ({tarih}, {saat_araligi}) kaydınız başarıyla alındı ve Google Drive'a kaydedildi!")
+    else:
+        st.warning("⚠️ Google dönüşü beklenen 'OK' değil — yukarıdaki DEBUG satırına bakınız.")
+
+except requests.RequestException as e:
+    st.error(f"Ağ/bağlantı hatası: {e}")
+
 
 # -------------------- ADMIN PANELİ --------------------
 elif sayfa == "Admin Paneli":
@@ -171,3 +180,4 @@ elif sayfa == "Admin Paneli":
             )
     else:
         st.info("Admin paneline erişmek için şifre giriniz.")
+
