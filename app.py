@@ -8,8 +8,8 @@ st.set_page_config(page_title="📅 Eğitim Rezervasyon Sistemi", layout="wide")
 st.title("📅 Eğitim Rezervasyon Sistemi")
 
 # --- AYARLAR ---
-ADMIN_PASSWORD = "1234"
-GOOGLE_SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbyO7OI_u609e42GQEqnTkGyw-cOkMuWPPyeiCRf8YCbVeo3nl9VGmoeGuJhOIsORy70/exec"  # <-- kendi URL’inle değiştir
+ADMIN_PASSWORD = st.secrets["ADMIN_PASSWORD"]
+GOOGLE_SHEET_ENDPOINT = st.secrets["GOOGLE_SHEET_ENDPOINT"]
 
 # --- SESSION STATE ---
 if "egitimler" not in st.session_state:
